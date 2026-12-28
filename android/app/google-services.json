@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "982517608299",
+    "project_id": "barbershop-20de7",
+    "storage_bucket": "barbershop-20de7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:982517608299:android:7063bd60803f5e5953662e",
+        "android_client_info": {
+          "package_name": "javohir.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8dwz_wBtxCYExxqnMTZjGKigp9Ep0F3U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

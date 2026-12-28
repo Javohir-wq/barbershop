@@ -17,10 +17,8 @@ android {
     }
 
     defaultConfig {
-        implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-        implementation("com.google.firebase:firebase-analytics")
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "javohir.com.barbershop"
+        // Matches package_name in android/app/google-services.json.
+        applicationId = "javohir.com"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
