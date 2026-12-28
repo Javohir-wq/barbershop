@@ -74,9 +74,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 const Spacer(flex: 5),
                 const BarberLogo(fontSize: 56),
                 const SizedBox(height: 10),
-                const Text(
-                  'Look Better. Feel Better.',
-                  style: TextStyle(
+                Text(
+                  context.tr('tagline'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

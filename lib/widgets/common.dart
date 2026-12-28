@@ -1,12 +1,13 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data.dart';
-import '../services/bookings_store.dart';
+import '../screens/booking_sheet.dart';
 import '../theme.dart';
 
 class CrownIcon extends StatelessWidget {
-  const CrownIcon({super.key, this.size = 34, this.color = Colors.white});
+  const CrownIcon({super.key, this.size = 34, this.color = AppColors.gold});
 
   final double size;
   final Color color;
@@ -30,9 +31,7 @@ class _CrownPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
+    final paint = Paint()..color = color;
     final path = Path()
       ..moveTo(w * 0.10, h * 0.86)
       ..lineTo(w * 0.0, h * 0.28)
@@ -58,7 +57,7 @@ class _CrownPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// "BARBER" + "SHOP" logo with a crown on top.
+/// "BARBER" + "SHOP" logo with a golden crown on top.
 class BarberLogo extends StatelessWidget {
   const BarberLogo({super.key, this.fontSize = 30, this.showCrown = true});
 
@@ -71,14 +70,14 @@ class BarberLogo extends StatelessWidget {
       fontSize: fontSize,
       fontWeight: FontWeight.w900,
       fontStyle: FontStyle.italic,
-      letterSpacing: -0.5,
+      letterSpacing: 0.4,
       height: 1.0,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showCrown) ...[
-          CrownIcon(size: fontSize * 0.72, color: context.textColor),
+          CrownIcon(size: fontSize * 0.70, color: AppColors.gold),
           SizedBox(height: fontSize * 0.10),
         ],
         Row(
@@ -87,7 +86,18 @@ class BarberLogo extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text('BARBER', style: base.copyWith(color: context.textColor)),
-            Text('SHOP', style: base.copyWith(color: AppColors.red)),
+            Text(
+              'SHOP',
+              style: base.copyWith(
+                color: AppColors.red,
+                shadows: [
+                  Shadow(
+                    color: AppColors.red.withValues(alpha: 0.45),
+                    blurRadius: 14,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ],
@@ -143,7 +153,7 @@ class CircleIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     this.onTap,
-    this.size = 42,
+    this.size = 44,
     this.background,
     this.iconColor,
     this.iconSize = 21,
@@ -167,9 +177,12 @@ class CircleIconButton extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: background ?? context.card,
+          color: background ?? context.card2,
           shape: BoxShape.circle,
-          border: Border.all(color: context.border),
+          border: Border.all(
+            color: context.border.withValues(alpha: 0.5),
+            width: 0.5,
+          ),
         ),
         child: Stack(
           alignment: Alignment.center,
@@ -182,9 +195,10 @@ class CircleIconButton extends StatelessWidget {
                 child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.red,
                     shape: BoxShape.circle,
+                    border: Border.all(color: context.card, width: 1.4),
                   ),
                 ),
               ),
@@ -201,7 +215,7 @@ class RedButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.showArrow = false,
-    this.height = 54,
+    this.height = 56,
   });
 
   final String label;
@@ -211,33 +225,56 @@ class RedButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: height,
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.red,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
+    final enabled = onTap != null;
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: Container(
+        width: double.infinity,
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.red,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: context.isDark ? 0.4 : 0.12),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
-            if (showArrow) ...[
-              const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded, size: 18),
-            ],
           ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (showArrow) ...[
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.arrow_forward_rounded,
+                        color: Colors.white, size: 15),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -259,31 +296,34 @@ class ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: SizedBox(
-        height: 46,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Row(
+        children: [
+          if (onBack != null) ...[
+            CircleIconButton(
+              icon: CupertinoIcons.back,
+              onTap: onBack,
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
                 color: context.textColor,
               ),
             ),
-            if (onBack != null)
-              Positioned(
-                left: 0,
-                child: CircleIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  onTap: onBack,
-                ),
-              ),
-            if (trailing != null) Positioned(right: 0, child: trailing!),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            trailing!,
           ],
-        ),
+        ],
       ),
     );
   }
@@ -304,15 +344,16 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Row(
         children: [
           Expanded(
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
                 color: context.textColor,
               ),
             ),
@@ -325,15 +366,15 @@ class SectionHeader extends StatelessWidget {
                 children: [
                   Text(
                     action!,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: context.muted,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.red,
                     ),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.arrow_forward_rounded,
-                      size: 15, color: context.muted),
+                  const Icon(CupertinoIcons.chevron_forward,
+                      size: 13, color: AppColors.red),
                 ],
               ),
             ),
@@ -356,42 +397,81 @@ class ServiceGridCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: context.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: context.border),
+          borderRadius: BorderRadius.circular(20),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: AppImage(path: service.image),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AppImage(path: service.image),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.45),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.gold.withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: Text(
+                        service.priceLabel,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.gold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    service.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: context.textColor,
+                  Expanded(
+                    child: Text(
+                      context.tr(service.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: context.textColor,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    service.priceLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: context.muted,
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: context.softRed,
+                      shape: BoxShape.circle,
                     ),
+                    child: const Icon(Icons.arrow_forward_rounded,
+                        size: 13, color: AppColors.red),
                   ),
                 ],
               ),
@@ -418,16 +498,16 @@ class ServiceListTile extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: context.card,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: context.border),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               child: SizedBox(
-                width: 72,
-                height: 72,
+                width: 78,
+                height: 78,
                 child: AppImage(path: service.image),
               ),
             ),
@@ -437,26 +517,43 @@ class ServiceListTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    service.name,
+                    context.tr(service.name),
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: context.textColor,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    service.priceLabel,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: context.muted,
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: context.softGold,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      service.priceLabel,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: context.gold,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: context.muted),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: context.softRed,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.chevron_right_rounded,
+                  color: AppColors.red, size: 20),
+            ),
           ],
         ),
       ),
@@ -467,7 +564,6 @@ class ServiceListTile extends StatelessWidget {
 /// Booking details bottom sheet. Works from home and services screens.
 void showServiceSheet(BuildContext context, ServiceItem service) {
   final messenger = ScaffoldMessenger.of(context);
-  final bookedLabel = context.tr('booked_msg', namedArgs: {'name': service.name});
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -476,7 +572,7 @@ void showServiceSheet(BuildContext context, ServiceItem service) {
       return Container(
         decoration: BoxDecoration(
           color: sheetContext.card,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         padding: EdgeInsets.fromLTRB(
             20, 12, 20, 20 + MediaQuery.of(sheetContext).padding.bottom),
@@ -486,7 +582,7 @@ void showServiceSheet(BuildContext context, ServiceItem service) {
           children: [
             Center(
               child: Container(
-                width: 40,
+                width: 42,
                 height: 4,
                 decoration: BoxDecoration(
                   color: sheetContext.border,
@@ -496,67 +592,78 @@ void showServiceSheet(BuildContext context, ServiceItem service) {
             ),
             const SizedBox(height: 16),
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
               child: SizedBox(
-                height: 170,
+                height: 180,
                 width: double.infinity,
-                child: AppImage(path: service.image),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppImage(path: service.image),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.55),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 14,
+                      bottom: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.gold.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Text(
+                          service.priceLabel,
+                          style: const TextStyle(
+                            color: AppColors.gold,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    service.name,
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      color: sheetContext.textColor,
-                    ),
-                  ),
-                ),
-                Text(
-                  service.priceLabel,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.red,
-                  ),
-                ),
-              ],
+            Text(
+              context.tr(service.name),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                color: sheetContext.textColor,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
-              service.description,
+              context.tr(service.description),
               style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
                 color: sheetContext.muted,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             RedButton(
               label: sheetContext.tr('book_btn'),
               showArrow: true,
-              onTap: () async {
+              onTap: () {
                 Navigator.pop(sheetContext);
-                final now = DateTime.now();
-                String two(int v) => v.toString().padLeft(2, '0');
-                final date =
-                    '${two(now.day)}.${two(now.month)}.${now.year} ${two(now.hour)}:${two(now.minute)}';
-                await bookingsStore.addBooking(
-                  serviceName: service.name,
-                  price: service.price,
-                  date: date,
-                );
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(bookedLabel),
-                    backgroundColor: AppColors.red,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                showBookingSheet(context, service, messenger);
               },
             ),
           ],

@@ -11,6 +11,7 @@ import '../data.dart';
 class ContentRepo extends ChangeNotifier {
   static bool firebaseReady = false;
 
+  static const int maxBanners = 3;
   static const _kBanners = 'content_banners';
   static const _kServices = 'content_services';
   static const _kBlogs = 'content_blogs';
@@ -25,13 +26,19 @@ class ContentRepo extends ChangeNotifier {
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     banners = _readBanners(prefs) ?? List.of(defaultBanners);
+    if (banners.length > maxBanners) {
+      banners = banners.take(maxBanners).toList();
+    }
     services = _readServices(prefs) ?? List.of(defaultServices);
     blogs = _readBlogs(prefs) ?? List.of(defaultBlogs);
 
     final db = _db;
     if (db != null) {
       try {
-        final b = await db.collection('banners').get();
+        final b = await db
+            .collection('banners')
+            .get()
+            .timeout(const Duration(seconds: 4));
         if (b.docs.isEmpty) {
           for (final item in defaultBanners) {
             await db.collection('banners').doc(item.id).set(item.toMap());
@@ -39,10 +46,14 @@ class ContentRepo extends ChangeNotifier {
         } else {
           banners = b.docs
               .map((d) => BannerItem.fromMap(_withId(d.data(), d.id)))
+              .take(maxBanners)
               .toList();
         }
 
-        final s = await db.collection('services').get();
+        final s = await db
+            .collection('services')
+            .get()
+            .timeout(const Duration(seconds: 4));
         if (s.docs.isEmpty) {
           for (final item in defaultServices) {
             await db.collection('services').doc(item.id).set(item.toMap());
@@ -53,7 +64,10 @@ class ContentRepo extends ChangeNotifier {
               .toList();
         }
 
-        final bl = await db.collection('blogs').get();
+        final bl = await db
+            .collection('blogs')
+            .get()
+            .timeout(const Duration(seconds: 4));
         if (bl.docs.isEmpty) {
           for (final item in defaultBlogs) {
             await db.collection('blogs').doc(item.id).set(item.toMap());
@@ -126,6 +140,7 @@ class ContentRepo extends ChangeNotifier {
     if (index >= 0) {
       banners[index] = item;
     } else {
+      if (banners.length >= maxBanners) return;
       banners.add(item);
     }
     if (isNew && item.id.isEmpty) banners.remove(item);

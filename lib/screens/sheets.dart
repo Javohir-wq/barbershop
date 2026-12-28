@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class _SheetShell extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.card,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -92,7 +93,9 @@ class _SelectTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                selected
+                    ? CupertinoIcons.check_mark_circled_solid
+                    : CupertinoIcons.circle,
                 color: selected ? AppColors.red : context.muted,
                 size: 22,
               ),
@@ -141,18 +144,19 @@ void showLanguageSheet(BuildContext context) {
                 const SizedBox(height: 8),
                 RedButton(
                   label: context.tr('lang_apply'),
-                  onTap: () async {
+                  onTap: () {
                     final lang = languages.firstWhere((l) => l.code == selected);
-                    final message = context.tr(
-                      'lang_selected',
-                      namedArgs: {'lang': lang.label},
-                    );
+                    // MaterialApp.locale follows appState, so this rebuilds
+                    // the app with the new language.
                     appState.setLocaleCode(selected);
-                    await context.setLocale(Locale(selected));
-                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    Navigator.pop(sheetContext);
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(message),
+                        content: Text(
+                          'lang_selected'.tr(
+                            namedArgs: {'lang': lang.label},
+                          ),
+                        ),
                         backgroundColor: AppColors.red,
                         behavior: SnackBarBehavior.floating,
                       ),

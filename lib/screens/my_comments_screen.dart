@@ -61,7 +61,7 @@ class MyCommentsScreen extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    item.blogTitle,
+                                    context.tr(item.blogTitle),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -72,7 +72,7 @@ class MyCommentsScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  item.time,
+                                  context.tr(item.time),
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: context.muted,

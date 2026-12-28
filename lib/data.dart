@@ -1,3 +1,5 @@
+import 'app_state.dart';
+
 String formatSom(int price) {
   final s = price.toString();
   final buf = StringBuffer();
@@ -5,7 +7,12 @@ String formatSom(int price) {
     if (i > 0 && (s.length - i) % 3 == 0) buf.write(' ');
     buf.write(s[i]);
   }
-  return "$buf so'm";
+  final suffix = switch (appState.localeCode) {
+    'ru' => 'сум',
+    'en' => 'sum',
+    _ => "so'm",
+  };
+  return '$buf $suffix';
 }
 
 class ServiceItem {
@@ -141,6 +148,61 @@ class BlogItem {
       );
 }
 
+class ContactInfo {
+  String phone;
+  String email;
+  String address;
+  String mapQuery;
+  String telegram;
+  String instagram;
+  String youtube;
+  String tiktok;
+
+  ContactInfo({
+    required this.phone,
+    required this.email,
+    required this.address,
+    required this.mapQuery,
+    this.telegram = '',
+    this.instagram = '',
+    this.youtube = '',
+    this.tiktok = '',
+  });
+
+  Map<String, dynamic> toMap() => {
+        'phone': phone,
+        'email': email,
+        'address': address,
+        'mapQuery': mapQuery,
+        'telegram': telegram,
+        'instagram': instagram,
+        'youtube': youtube,
+        'tiktok': tiktok,
+      };
+
+  factory ContactInfo.fromMap(Map<String, dynamic> map) => ContactInfo(
+        phone: map['phone'] as String? ?? '',
+        email: map['email'] as String? ?? '',
+        address: map['address'] as String? ?? '',
+        mapQuery: map['mapQuery'] as String? ?? '',
+        telegram: map['telegram'] as String? ?? '',
+        instagram: map['instagram'] as String? ?? '',
+        youtube: map['youtube'] as String? ?? '',
+        tiktok: map['tiktok'] as String? ?? '',
+      );
+}
+
+final ContactInfo defaultContactInfo = ContactInfo(
+  phone: '+998 97 637 36 60',
+  email: 'abdusalomov.j780@gmail.com',
+  address: 'contact_default_address',
+  mapQuery: 'Kitob tumani, Qashqadaryo',
+  telegram: '@barbershop',
+  instagram: '@barbershop',
+  youtube: 'Barbershop',
+  tiktok: '@barbershop',
+);
+
 class AppLanguage {
   final String code;
   final String label;
@@ -170,20 +232,20 @@ const List<String> assetImages = [
 const List<BannerItem> defaultBanners = [
   BannerItem(
     id: 'b1',
-    title: 'Professional',
-    accent: 'Barber Service',
+    title: 'banner_1_title',
+    accent: 'banner_1_accent',
     image: 'assets/images/barber.jpg',
   ),
   BannerItem(
     id: 'b2',
-    title: 'Tajribali',
-    accent: 'Ustalar',
+    title: 'banner_2_title',
+    accent: 'banner_2_accent',
     image: 'assets/images/hero.jpg',
   ),
   BannerItem(
     id: 'b3',
-    title: 'Zamonaviy',
-    accent: 'Uslub',
+    title: 'banner_3_title',
+    accent: 'banner_3_accent',
     image: 'assets/images/blog_style.jpg',
   ),
 ];
@@ -191,92 +253,81 @@ const List<BannerItem> defaultBanners = [
 const List<ServiceItem> defaultServices = [
   ServiceItem(
     id: 's1',
-    name: 'Soch kesish',
+    name: 'svc_1_name',
     price: 50000,
     image: 'assets/images/svc_haircut.jpg',
-    description:
-        "Zamonaviy uslubda soch kesish. Usta sizning yuz tuzilishingizga mos uslubni tanlaydi.",
+    description: 'svc_1_desc',
   ),
   ServiceItem(
     id: 's2',
-    name: 'Soch turmaklash',
+    name: 'svc_2_name',
     price: 40000,
     image: 'assets/images/svc_style.jpg',
-    description:
-        'Toza va zamonaviy soch turmaklash, styling vositalari bilan.',
+    description: 'svc_2_desc',
   ),
   ServiceItem(
     id: 's3',
-    name: 'Soqol olish',
+    name: 'svc_3_name',
     price: 30000,
     image: 'assets/images/svc_beard.jpg',
-    description: 'Soqolni professional darajada shakllantirish va tozalash.',
+    description: 'svc_3_desc',
   ),
   ServiceItem(
     id: 's4',
-    name: 'Bolalar uchun',
+    name: 'svc_4_name',
     price: 30000,
     image: 'assets/images/svc_kid.jpg',
-    description: 'Bolalar uchun xavfsiz va shinam soch kesish.',
+    description: 'svc_4_desc',
   ),
   ServiceItem(
     id: 's5',
-    name: 'Yuz parvarishi',
+    name: 'svc_5_name',
     price: 50000,
     image: 'assets/images/svc_face.jpg',
-    description: 'Yuz terisini tozalash va parvarishlash xizmati.',
+    description: 'svc_5_desc',
   ),
   ServiceItem(
     id: 's6',
-    name: 'Qosh va soqol',
+    name: 'svc_6_name',
     price: 20000,
     image: 'assets/images/svc_brow.jpg',
-    description: "Qosh va soqolni shakllantirish, tozalash va parvarishlash.",
+    description: 'svc_6_desc',
   ),
 ];
 
 const List<BlogItem> defaultBlogs = [
   BlogItem(
     id: 'bl1',
-    title: "Soch turmaklash bo'yicha maslahatlar",
+    title: 'blog_1_title',
     day: '12',
-    month: 'Dek',
-    date: '12 Dekabr 2026',
+    month: 'blog_1_month',
+    date: 'blog_1_date',
     image: 'assets/images/svc_style.jpg',
-    excerpt:
-        "To'g'ri soch turmaklash — sizning uslubingiz va ishonchingiz kaliti...",
-    content:
-        "To'g'ri soch turmaklash — sizning uslubingiz va ishonchingiz kaliti. "
-        "Har kuni sochni toza va tartibli saqlash uchun oddiy qoidalarga amal qiling. "
-        "Sochni ho'l holda tarang, keyin turmaklash vositasini ozgina qo'llang. "
-        "Yuz turiga mos uslub tanlash esa ko'rinishni yanada yaxshilaydi. "
-        "Professional ustalarimiz sizga eng mos uslubni tavsiya qiladi.",
+    excerpt: 'blog_1_excerpt',
+    content: 'blog_1_content',
   ),
   BlogItem(
     id: 'bl2',
-    title: 'Zamonaviy soch uslublari',
+    title: 'blog_2_title',
     day: '05',
-    month: 'Dek',
-    date: '05 Dekabr 2026',
+    month: 'blog_2_month',
+    date: 'blog_2_date',
     image: 'assets/images/blog_style.jpg',
-    excerpt:
-        "2026 yilning eng mashhur soch uslublari va ularga mos parvarish...",
-    content:
-        "2026 yilning eng mashhur soch uslublari: fade, crop, quiff va textured cut. "
-        "Har bir uslub o'z xarakteriga ega. Fade uslubi har kuni toza ko'rinish beradi. "
-        "Quiff esa hajm va e'tibor qozonadi. Ustalarimiz sizning sochingizga mos "
-        "zamonaviy uslubni tanlashga yordam beradi.",
+    excerpt: 'blog_2_excerpt',
+    content: 'blog_2_content',
   ),
 ];
 
 Map<String, List<CommentItem>> defaultComments() => {
       'bl1': [
-        CommentItem('Akrom', "Zo'r maslahat!", '2 daqiqa oldin', likes: 1),
-        CommentItem('Jasur', "Rahmat, foydali bo'ldi.", '15 daqiqa oldin',
+        CommentItem('Akrom', 'comment_seed_1_text', 'comment_seed_1_time',
+            likes: 1),
+        CommentItem('Jasur', 'comment_seed_2_text', 'comment_seed_2_time',
             likes: 2),
-        CommentItem('Dilshod', "Keyingi safar sinab ko'raman.", '1 soat oldin'),
+        CommentItem('Dilshod', 'comment_seed_3_text', 'comment_seed_3_time'),
       ],
       'bl2': [
-        CommentItem('Sardor', 'Fade juda chiroyli.', '1 kun oldin', likes: 3),
+        CommentItem('Sardor', 'comment_seed_4_text', 'comment_seed_4_time',
+            likes: 3),
       ],
     };

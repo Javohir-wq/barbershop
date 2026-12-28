@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,7 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _auth = AuthService();
@@ -28,6 +30,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
@@ -37,11 +40,20 @@ class _SignupScreenState extends State<SignupScreen> {
     if (_busy) return;
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
+    final phone = _phoneController.text.trim();
     final password = _passwordController.text;
     final confirm = _confirmController.text;
 
-    if (name.isEmpty || email.isEmpty || password.isEmpty || confirm.isEmpty) {
+    if (name.isEmpty ||
+        email.isEmpty ||
+        phone.isEmpty ||
+        password.isEmpty ||
+        confirm.isEmpty) {
       showAuthError(context, 'err_fields');
+      return;
+    }
+    if (!AuthService.isValidPhone(phone)) {
+      showAuthError(context, 'err_phone_invalid');
       return;
     }
     if (!AuthService.isValidEmail(email)) {
@@ -58,7 +70,7 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     setState(() => _busy = true);
-    final error = await _auth.signUp(name, email, password);
+    final error = await _auth.signUp(name, email, password, phone: phone);
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
@@ -92,7 +104,7 @@ class _SignupScreenState extends State<SignupScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: CircleIconButton(
-                  icon: Icons.arrow_back_rounded,
+                  icon: CupertinoIcons.back,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
@@ -101,8 +113,9 @@ class _SignupScreenState extends State<SignupScreen> {
                 context.tr('signup_title'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
                   color: context.textColor,
                 ),
               ),
@@ -133,6 +146,18 @@ class _SignupScreenState extends State<SignupScreen> {
                   context,
                   hint: context.tr('email_hint'),
                   icon: Icons.mail_outline_rounded,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                style: TextStyle(color: context.textColor, fontSize: 14),
+                cursorColor: AppColors.red,
+                decoration: authFieldDecoration(
+                  context,
+                  hint: context.tr('phone_hint'),
+                  icon: Icons.phone_outlined,
                 ),
               ),
               const SizedBox(height: 14),

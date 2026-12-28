@@ -1,9 +1,11 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../data.dart';
 import '../services/comments_store.dart';
+import '../services/notification_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -31,18 +33,24 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
-    final author = appState.userName.isNotEmpty ? appState.userName : 'Siz';
+    final author = appState.userName.isNotEmpty ? appState.userName : 'you';
     await commentsStore.addComment(
       blogId: widget.blog.id,
       blogTitle: widget.blog.title,
       author: author,
       text: text,
-      timeLabel: context.tr('just_now'),
+      timeLabel: 'just_now',
     );
     if (!mounted) return;
     _commentController.clear();
     FocusScope.of(context).unfocus();
     final sent = context.tr('comment_sent');
+    await notificationStore.add(
+      titleKey: 'notif_comment_title',
+      bodyKey: 'notif_comment_body',
+      args: {'name': context.tr(widget.blog.title), 'text': text},
+    );
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(sent),
@@ -92,8 +100,8 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                                 colors: [
                                   Colors.black.withValues(alpha: 0.45),
                                   Colors.transparent,
-                                  context.bg.withValues(alpha: 0.9),
-                                  context.bg,
+                                  context.bg.withValues(alpha: 0.78),
+                                  context.bg.withValues(alpha: 0.88),
                                 ],
                                 stops: const [0.0, 0.4, 0.9, 1.0],
                               ),
@@ -104,7 +112,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                           top: MediaQuery.of(context).padding.top + 8,
                           left: 16,
                           child: CircleIconButton(
-                            icon: Icons.arrow_back_rounded,
+                            icon: CupertinoIcons.back,
                             background: Colors.black.withValues(alpha: 0.5),
                             iconColor: Colors.white,
                             onTap: () => Navigator.of(context).pop(),
@@ -129,13 +137,13 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            blog.date,
+                                                      Text(
+                            context.tr(blog.date),
                             style: TextStyle(fontSize: 12, color: context.muted),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            blog.title,
+                                                      Text(
+                            context.tr(blog.title),
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
@@ -144,8 +152,8 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            blog.content,
+                                                      Text(
+                            context.tr(blog.content),
                             style: TextStyle(
                               fontSize: 14,
                               height: 1.65,
@@ -271,7 +279,7 @@ class _CommentTileState extends State<_CommentTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  comment.name,
+                  context.tr(comment.name),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -280,7 +288,7 @@ class _CommentTileState extends State<_CommentTile> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  comment.text,
+                  context.tr(comment.text),
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
@@ -291,7 +299,7 @@ class _CommentTileState extends State<_CommentTile> {
                 Row(
                   children: [
                     Text(
-                      comment.time,
+                      context.tr(comment.time),
                       style: TextStyle(fontSize: 11, color: context.muted),
                     ),
                     const SizedBox(width: 12),

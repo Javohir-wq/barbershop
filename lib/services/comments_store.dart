@@ -78,6 +78,36 @@ class CommentsStore extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    await _persist();
+  }
+
+  /// All comments for the admin panel (blog comments and feedback).
+  List<({String blogId, CommentItem comment})> get allComments {
+    final result = <({String blogId, CommentItem comment})>[];
+    _byBlog.forEach((blogId, list) {
+      for (final comment in list) {
+        result.add((blogId: blogId, comment: comment));
+      }
+    });
+    return result;
+  }
+
+  /// Removes one comment (used from the admin panel).
+  Future<void> removeComment(String blogId, int index) async {
+    final list = _byBlog[blogId];
+    if (list == null || index < 0 || index >= list.length) return;
+    final removed = list.removeAt(index);
+    if (blogId == 'feedback') {
+      final i = myComments.indexWhere(
+        (m) => m.blogId == 'feedback' && m.text == removed.text,
+      );
+      if (i >= 0) myComments.removeAt(i);
+    }
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _kComments,
@@ -92,6 +122,23 @@ class CommentsStore extends ChangeNotifier {
       jsonEncode(myComments.map((e) => e.toMap()).toList()),
     );
   }
+
+  /// Saves a general app feedback comment (shown in "My comments").
+  Future<void> addFeedback({
+    required String author,
+    required String text,
+    required String timeLabel,
+  }) {
+    return addComment(
+      blogId: 'feedback',
+      blogTitle: 'feedback_title',
+      author: author,
+      text: text,
+      timeLabel: timeLabel,
+    );
+  }
+
+  List<CommentItem> feedbackComments() => commentsFor('feedback');
 
   Map<String, List<CommentItem>> _decode(String? raw) {
     if (raw == null || raw.isEmpty) return {};

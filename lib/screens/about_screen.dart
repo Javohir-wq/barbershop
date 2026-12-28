@@ -67,13 +67,13 @@ class AboutScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Positioned(
+                          Positioned(
                             left: 18,
                             bottom: 16,
                             right: 18,
                             child: Text(
-                              'Look Better. Feel Better.',
-                              style: TextStyle(
+                              context.tr('tagline'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,

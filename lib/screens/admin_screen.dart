@@ -1,8 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_state.dart';
 import '../data.dart';
+import '../services/comments_store.dart';
+import '../services/contact_store.dart';
+import '../services/schedule_store.dart';
 import '../services/content_repo.dart';
+import '../services/notification_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -57,6 +62,15 @@ class _AdminScreenState extends State<AdminScreen> {
     if (result == null || !mounted) return;
     await contentRepo.saveService(result);
     if (!mounted) return;
+    if (item == null) {
+      final serviceName = context.tr(result.name);
+      await notificationStore.add(
+        titleKey: 'notif_new_service_title',
+        bodyKey: 'notif_new_service_body',
+        args: {'name': serviceName},
+      );
+    }
+    if (!mounted) return;
     _snack(context.tr('admin_saved'));
   }
 
@@ -73,6 +87,31 @@ class _AdminScreenState extends State<AdminScreen> {
     );
     if (result == null || !mounted) return;
     await contentRepo.saveBlog(result);
+    if (!mounted) return;
+    if (item == null) {
+      final blogTitle = context.tr(result.title);
+      await notificationStore.add(
+        titleKey: 'notif_new_blog_title',
+        bodyKey: 'notif_new_blog_body',
+        args: {'name': blogTitle},
+      );
+    }
+    if (!mounted) return;
+    _snack(context.tr('admin_saved'));
+  }
+
+  Future<void> _editContact() async {
+    final result = await showModalBottomSheet<ContactInfo>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditorSheet(
+        title: context.tr('admin_edit'),
+        child: _ContactForm(initial: contactStore.info),
+      ),
+    );
+    if (result == null || !mounted) return;
+    await contactStore.save(result);
     if (!mounted) return;
     _snack(context.tr('admin_saved'));
   }
@@ -109,25 +148,164 @@ class _AdminScreenState extends State<AdminScreen> {
       await contentRepo.deleteBanner(id);
     } else if (_tab == 1) {
       await contentRepo.deleteService(id);
-    } else {
+    } else if (_tab == 2) {
       await contentRepo.deleteBlog(id);
+    } else if (_tab == 5) {
+      await scheduleStore.removeSlot(id);
     }
+    if (!mounted) return;
+    _snack(context.tr('admin_deleted'));
+  }
+
+  Future<void> _deleteComment(String blogId, int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: dialogContext.card,
+        title: Text(
+          context.tr('admin_delete_confirm'),
+          style: TextStyle(color: dialogContext.textColor, fontSize: 17),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              context.tr('admin_cancel'),
+              style: TextStyle(color: dialogContext.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'OK',
+              style: TextStyle(color: AppColors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await commentsStore.removeComment(blogId, index);
     if (!mounted) return;
     _snack(context.tr('admin_deleted'));
   }
 
   void _add() {
     if (_tab == 0) {
+      if (contentRepo.banners.length >= ContentRepo.maxBanners) {
+        _snack(context.tr('admin_banner_limit'));
+        return;
+      }
       _editBanner();
     } else if (_tab == 1) {
       _editService();
-    } else {
+    } else if (_tab == 2) {
       _editBlog();
+    } else if (_tab == 5) {
+      _addSlot();
     }
+  }
+
+  Future<void> _addSlot() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: dialogContext.card,
+        title: Text(
+          context.tr('admin_add_slot'),
+          style: TextStyle(color: dialogContext.textColor, fontSize: 17),
+        ),
+        content: TextField(
+          controller: controller,
+          style: TextStyle(color: dialogContext.textColor, fontSize: 14),
+          cursorColor: AppColors.red,
+          decoration: _decoration(dialogContext, context.tr('field_time')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              context.tr('admin_cancel'),
+              style: TextStyle(color: dialogContext.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('OK', style: TextStyle(color: AppColors.red)),
+          ),
+        ],
+      ),
+    );
+    if (result == null || result.trim().isEmpty) return;
+    await scheduleStore.addSlot(result);
+    if (!mounted) return;
+    _snack(context.tr('admin_saved'));
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!appState.isAdmin) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ScreenHeader(
+                title: context.tr('admin_title'),
+                onBack: Navigator.canPop(context)
+                    ? () => Navigator.of(context).pop()
+                    : null,
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 34),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            color: context.softRed,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.red.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: const Icon(Icons.lock_rounded,
+                              color: AppColors.red, size: 32),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          context.tr('admin_no_access'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: context.textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr('admin_no_access_sub'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: context.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -140,106 +318,115 @@ class _AdminScreenState extends State<AdminScreen> {
                 onTap: _add,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: context.card,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.border),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: ContentRepo.firebaseReady
-                            ? Colors.green
-                            : Colors.orange,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.tr(ContentRepo.firebaseReady
-                            ? 'admin_status_online'
-                            : 'admin_status_local'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: context.muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             Expanded(
               child: ListenableBuilder(
-                listenable: contentRepo,
+                listenable: Listenable.merge([
+                  contentRepo,
+                  scheduleStore,
+                  contactStore,
+                  commentsStore,
+                ]),
                 builder: (context, _) {
                   final counts = [
                     contentRepo.banners.length,
                     contentRepo.services.length,
                     contentRepo.blogs.length,
-                  ];
-                  final keys = [
-                    'admin_tab_banners',
-                    'admin_tab_services',
-                    'admin_tab_blogs',
+                    commentsStore.allComments.length,
+                    1,
+                    scheduleStore.slots.length,
                   ];
                   return Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < 3; i++) ...[
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _tab = i),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: _tab == i
-                                          ? AppColors.red
-                                          : context.card,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: _tab == i
-                                            ? AppColors.red
-                                            : context.border,
+                      const _AdminHero(),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 44,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _tabs.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, i) {
+                            final tab = _tabs[i];
+                            final selected = _tab == i;
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _tab = i),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOut,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12),
+                                decoration: BoxDecoration(
+                                  color:
+                                      selected ? AppColors.red : context.card,
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: selected
+                                        ? AppColors.red
+                                        : context.border,
+                                  ),
+                                  boxShadow: selected
+                                      ? [
+                                          BoxShadow(
+                                            color: AppColors.red
+                                                .withValues(alpha: 0.30),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      tab.icon,
+                                      size: 17,
+                                      color: selected
+                                          ? Colors.white
+                                          : context.muted,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      context.tr(tab.key),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: selected
+                                            ? Colors.white
+                                            : context.textColor,
                                       ),
                                     ),
-                                    child: Center(
+                                    const SizedBox(width: 7),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? Colors.white
+                                                .withValues(alpha: 0.22)
+                                            : context.softRed,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
                                       child: Text(
-                                        '${context.tr(keys[i])} (${counts[i]})',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        '${counts[i]}',
                                         style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: _tab == i
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: selected
                                               ? Colors.white
-                                              : context.textColor,
+                                              : AppColors.red,
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
-                              if (i < 2) const SizedBox(width: 8),
-                            ],
-                          ],
+                            );
+                          },
                         ),
                       ),
+                      const SizedBox(height: 12),
                       Expanded(child: _buildList(context)),
                     ],
                   );
@@ -252,6 +439,15 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
+  static const List<({IconData icon, String key})> _tabs = [
+    (icon: Icons.view_carousel_rounded, key: 'admin_tab_banners'),
+    (icon: Icons.content_cut_rounded, key: 'admin_tab_services'),
+    (icon: Icons.article_rounded, key: 'admin_tab_blogs'),
+    (icon: Icons.rate_review_rounded, key: 'admin_tab_comments'),
+    (icon: Icons.contact_phone_rounded, key: 'admin_tab_contact'),
+    (icon: Icons.event_available_rounded, key: 'admin_tab_schedule'),
+  ];
+
   Widget _buildList(BuildContext context) {
     final Widget list;
     if (_tab == 0) {
@@ -262,8 +458,8 @@ class _AdminScreenState extends State<AdminScreen> {
           final item = contentRepo.banners[i];
           return _AdminTile(
             image: item.image,
-            title: item.title,
-            subtitle: item.accent,
+            title: context.tr(item.title),
+            subtitle: context.tr(item.accent),
             onEdit: () => _editBanner(item),
             onDelete: () => _delete(item.id),
           );
@@ -277,14 +473,14 @@ class _AdminScreenState extends State<AdminScreen> {
           final item = contentRepo.services[i];
           return _AdminTile(
             image: item.image,
-            title: item.name,
+            title: context.tr(item.name),
             subtitle: item.priceLabel,
             onEdit: () => _editService(item),
             onDelete: () => _delete(item.id),
           );
         },
       );
-    } else {
+    } else if (_tab == 2) {
       list = ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         itemCount: contentRepo.blogs.length,
@@ -292,10 +488,168 @@ class _AdminScreenState extends State<AdminScreen> {
           final item = contentRepo.blogs[i];
           return _AdminTile(
             image: item.image,
-            title: item.title,
-            subtitle: item.date,
+            title: context.tr(item.title),
+            subtitle: context.tr(item.date),
             onEdit: () => _editBlog(item),
             onDelete: () => _delete(item.id),
+          );
+        },
+      );
+    } else if (_tab == 5) {
+      list = ListenableBuilder(
+        listenable: scheduleStore,
+        builder: (context, _) {
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            itemCount: scheduleStore.slots.length,
+            itemBuilder: (context, i) {
+              final slot = scheduleStore.slots[i];
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.border),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: AppColors.red.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(Icons.access_time_rounded,
+                          color: AppColors.red, size: 26),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        slot,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: context.textColor,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.delete_outline_rounded,
+                          size: 20, color: context.muted),
+                      onPressed: () => _delete(slot),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
+    } else if (_tab == 4) {
+      list = ListenableBuilder(
+        listenable: contactStore,
+        builder: (context, _) {
+          final info = contactStore.info;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              _AdminTile(
+                icon: Icons.contact_phone_rounded,
+                title: info.phone,
+                subtitle: info.email,
+                onEdit: _editContact,
+                onDelete: null,
+              ),
+            ],
+          );
+        },
+      );
+    } else {
+      final comments = commentsStore.allComments;
+      list = ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        itemCount: comments.length,
+        itemBuilder: (context, i) {
+          final entry = comments[i];
+          final comment = entry.comment;
+          var title = entry.blogId;
+          if (entry.blogId == 'feedback') {
+            title = context.tr('feedback_title');
+          } else {
+            for (final blog in contentRepo.blogs) {
+              if (blog.id == entry.blogId) {
+                title = context.tr(blog.title);
+                break;
+              }
+            }
+          }
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: context.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: context.border.withValues(alpha: 0.7)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: context.softRed,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.rate_review_rounded,
+                      color: AppColors.red, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr(comment.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: context.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        context.tr(comment.text),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: context.muted),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _TileAction(
+                  icon: Icons.delete_outline_rounded,
+                  color: context.muted,
+                  background: context.card2,
+                  onTap: () => _deleteComment(entry.blogId, i),
+                ),
+              ],
+            ),
           );
         },
       );
@@ -304,12 +658,35 @@ class _AdminScreenState extends State<AdminScreen> {
         ? contentRepo.banners.length
         : _tab == 1
             ? contentRepo.services.length
-            : contentRepo.blogs.length;
+            : _tab == 2
+                ? contentRepo.blogs.length
+                : _tab == 3
+                    ? commentsStore.allComments.length
+                    : _tab == 5
+                        ? scheduleStore.slots.length
+                        : 1;
     if (count == 0) {
       return Center(
-        child: Text(
-          context.tr('admin_empty'),
-          style: TextStyle(color: context.muted, fontSize: 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: context.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.border),
+              ),
+              child: Icon(Icons.inbox_rounded,
+                  color: context.muted, size: 30),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              context.tr('admin_empty'),
+              style: TextStyle(color: context.muted, fontSize: 14),
+            ),
+          ],
         ),
       );
     }
@@ -317,39 +694,219 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 }
 
+class _AdminHero extends StatelessWidget {
+  const _AdminHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final online = ContentRepo.firebaseReady;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.red, AppColors.redDeep],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.red
+                  .withValues(alpha: context.isDark ? 0.30 : 0.22),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              right: -36,
+              top: -46,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: const Icon(Icons.workspace_premium_rounded,
+                          color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('profile_admin').toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                              color: Colors.white.withValues(alpha: 0.82),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            appState.userEmail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: online
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFFBBF24),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        context.tr(online
+                            ? 'admin_status_online'
+                            : 'admin_status_local'),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TileAction extends StatelessWidget {
+  const _TileAction({
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: background,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 18, color: color),
+      ),
+    );
+  }
+}
+
 class _AdminTile extends StatelessWidget {
   const _AdminTile({
-    required this.image,
+    this.image,
+    this.icon,
     required this.title,
     required this.subtitle,
     required this.onEdit,
-    required this.onDelete,
+    this.onDelete,
   });
 
-  final String image;
+  final String? image;
+  final IconData? icon;
   final String title;
   final String subtitle;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: context.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.border),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.border.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
             child: SizedBox(
-              width: 54,
-              height: 54,
-              child: AppImage(path: image),
+              width: 58,
+              height: 58,
+              child: image != null
+                  ? AppImage(path: image!)
+                  : Container(
+                      color: context.softRed,
+                      alignment: Alignment.center,
+                      child: Icon(icon ?? Icons.info_outline_rounded,
+                          color: AppColors.red, size: 26),
+                    ),
             ),
           ),
           const SizedBox(width: 12),
@@ -362,12 +919,12 @@ class _AdminTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
                     color: context.textColor,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
                   subtitle,
                   maxLines: 1,
@@ -377,16 +934,22 @@ class _AdminTile extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined,
-                size: 20, color: AppColors.red),
-            onPressed: onEdit,
+          const SizedBox(width: 6),
+          _TileAction(
+            icon: Icons.edit_rounded,
+            color: AppColors.red,
+            background: context.softRed,
+            onTap: onEdit,
           ),
-          IconButton(
-            icon: Icon(Icons.delete_outline_rounded,
-                size: 20, color: context.muted),
-            onPressed: onDelete,
-          ),
+          if (onDelete != null) ...[
+            const SizedBox(width: 6),
+            _TileAction(
+              icon: Icons.delete_outline_rounded,
+              color: context.muted,
+              background: context.card2,
+              onTap: onDelete!,
+            ),
+          ],
         ],
       ),
     );
@@ -816,6 +1379,92 @@ class _BlogFormState extends State<_BlogForm> {
             if (v.isNotEmpty) _image = v;
           }),
         ),
+        const SizedBox(height: 6),
+        RedButton(label: context.tr('admin_save'), onTap: _save),
+      ],
+    );
+  }
+}
+
+class _ContactForm extends StatefulWidget {
+  const _ContactForm({this.initial});
+
+  final ContactInfo? initial;
+
+  @override
+  State<_ContactForm> createState() => _ContactFormState();
+}
+
+class _ContactFormState extends State<_ContactForm> {
+  late final _phone =
+      TextEditingController(text: widget.initial?.phone ?? '');
+  late final _email =
+      TextEditingController(text: widget.initial?.email ?? '');
+  late final _address =
+      TextEditingController(text: widget.initial?.address ?? '');
+  late final _map =
+      TextEditingController(text: widget.initial?.mapQuery ?? '');
+  late final _telegram =
+      TextEditingController(text: widget.initial?.telegram ?? '');
+  late final _instagram =
+      TextEditingController(text: widget.initial?.instagram ?? '');
+  late final _youtube =
+      TextEditingController(text: widget.initial?.youtube ?? '');
+  late final _tiktok =
+      TextEditingController(text: widget.initial?.tiktok ?? '');
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _email.dispose();
+    _address.dispose();
+    _map.dispose();
+    _telegram.dispose();
+    _instagram.dispose();
+    _youtube.dispose();
+    _tiktok.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_phone.text.trim().isEmpty ||
+        _email.text.trim().isEmpty ||
+        _address.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('field_required'))),
+      );
+      return;
+    }
+    Navigator.pop(
+      context,
+      ContactInfo(
+        phone: _phone.text.trim(),
+        email: _email.text.trim(),
+        address: _address.text.trim(),
+        mapQuery: _map.text.trim().isEmpty
+            ? _address.text.trim()
+            : _map.text.trim(),
+        telegram: _telegram.text.trim(),
+        instagram: _instagram.text.trim(),
+        youtube: _youtube.text.trim(),
+        tiktok: _tiktok.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FormField(controller: _phone, label: context.tr('field_phone')),
+        _FormField(controller: _email, label: context.tr('field_email')),
+        _FormField(controller: _address, label: context.tr('field_address')),
+        _FormField(controller: _map, label: context.tr('field_map')),
+        _FormField(controller: _telegram, label: context.tr('field_telegram')),
+        _FormField(controller: _instagram, label: context.tr('field_instagram')),
+        _FormField(controller: _youtube, label: context.tr('field_youtube')),
+        _FormField(controller: _tiktok, label: context.tr('field_tiktok')),
         const SizedBox(height: 6),
         RedButton(label: context.tr('admin_save'), onTap: _save),
       ],

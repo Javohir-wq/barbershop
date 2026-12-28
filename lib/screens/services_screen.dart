@@ -94,8 +94,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
               listenable: contentRepo,
               builder: (context, _) {
                 final filtered = contentRepo.services
-                    .where((s) =>
-                        s.name.toLowerCase().contains(_query.toLowerCase()))
+                    .where((s) => context
+                        .tr(s.name)
+                        .toLowerCase()
+                        .contains(_query.toLowerCase()))
                     .toList();
                 if (filtered.isEmpty) {
                   return Center(

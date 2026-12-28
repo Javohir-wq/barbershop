@@ -61,9 +61,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
-                  child: AppImage(
+                  child: ShaderMask(
                     key: ValueKey(page.image),
-                    path: page.image,
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.14, 0.62, 1.0],
+                    ).createShader(rect),
+                    child: AppImage(path: page.image),
                   ),
                 ),
                 DecoratedBox(
@@ -75,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       colors: [
                         Colors.black.withValues(alpha: 0.15),
                         Colors.black.withValues(alpha: 0.35),
-                        context.bg,
+                        Colors.transparent,
                       ],
                     ),
                   ),

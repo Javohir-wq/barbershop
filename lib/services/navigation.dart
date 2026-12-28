@@ -38,8 +38,8 @@ class _LoaderDialog extends StatelessWidget {
   }
 }
 
-/// Shows a loader, checks the internet, then opens the page.
-/// When offline it shows [NoInternetScreen] with retry and continue options.
+/// Shows a short loader, checks the internet, then opens the page.
+/// When the internet is off, the user can retry or continue offline.
 Future<void> pushPage(
   BuildContext context,
   WidgetBuilder builder, {
@@ -47,7 +47,6 @@ Future<void> pushPage(
   bool clear = false,
 }) async {
   final navigator = Navigator.of(context);
-  final started = DateTime.now();
 
   showDialog<void>(
     context: context,
@@ -56,36 +55,23 @@ Future<void> pushPage(
     builder: (_) => const _LoaderDialog(),
   );
 
-  final online = await AppConnectivity.hasInternet();
-  final elapsed = DateTime.now().difference(started);
-  const minTime = Duration(milliseconds: 500);
-  if (elapsed < minTime) {
-    await Future.delayed(minTime - elapsed);
-  }
+  final onlineFuture = AppConnectivity.hasInternet();
+  await Future.delayed(const Duration(milliseconds: 280));
+  final online = await onlineFuture;
 
+  if (!navigator.mounted) return;
   navigator.pop(); // Close the loader.
 
-  var allowed = online;
-  while (!allowed) {
-    if (!navigator.mounted) return;
-    final action = await navigator.push<String>(
+  if (!online) {
+    final choice = await navigator.push<String>(
       MaterialPageRoute<String>(builder: (_) => const NoInternetScreen()),
     );
-    if (action == 'retry') {
-      final again = await AppConnectivity.hasInternet();
-      if (again) {
-        allowed = true;
-        break;
-      }
-      continue;
-    }
-    if (action == 'continue') {
-      allowed = true;
-      break;
-    }
-    return; // User went back.
+    if (!navigator.mounted) return;
+    // Back or cancel: do not open the page.
+    if (choice == null) return;
   }
 
+  if (!navigator.mounted) return;
   final route = MaterialPageRoute<void>(builder: builder);
   if (clear) {
     navigator.pushAndRemoveUntil(route, (_) => false);

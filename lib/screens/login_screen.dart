@@ -16,19 +16,19 @@ InputDecoration authFieldDecoration(
 }) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: TextStyle(color: context.muted, fontSize: 14),
+    hintStyle: TextStyle(color: context.muted, fontSize: 15),
     filled: true,
     fillColor: context.card,
     prefixIcon: Icon(icon, color: context.muted, size: 20),
     suffixIcon: suffix,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: context.border),
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.border, width: 0.5),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColors.red),
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.red, width: 1.4),
     ),
   );
 }
@@ -86,7 +86,33 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      body: Stack(
+        children: [
+          Positioned(
+            top: -120,
+            right: -90,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.red.withValues(alpha: context.isDark ? 0.16 : 0.08),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -140,
+            left: -100,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.gold.withValues(alpha: context.isDark ? 0.12 : 0.14),
+              ),
+            ),
+          ),
+          SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 44, 24, 24),
           child: Column(
@@ -98,8 +124,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 context.tr('login_title'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
                   color: context.textColor,
                 ),
               ),
@@ -117,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 cursorColor: AppColors.red,
                 decoration: authFieldDecoration(
                   context,
-                  hint: context.tr('email_hint'),
+                  hint: context.tr('login_id_hint'),
                   icon: Icons.person_outline_rounded,
                 ),
               ),
@@ -170,15 +197,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
-              Text(
-                context.tr('admin_hint'),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: context.muted),
-              ),
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }

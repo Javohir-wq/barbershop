@@ -70,7 +70,7 @@ class MyBookingsScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    booking.serviceName,
+                                    context.tr(booking.serviceName),
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
@@ -79,7 +79,7 @@ class MyBookingsScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    booking.date,
+                                    booking.dateTimeLabel,
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: context.muted,

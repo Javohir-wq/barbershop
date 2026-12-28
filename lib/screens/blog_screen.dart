@@ -103,7 +103,7 @@ class BlogScreen extends StatelessWidget {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            blog.month,
+                                            context.tr(blog.month),
                                             style: const TextStyle(
                                               color: Colors.white70,
                                               fontSize: 11,
@@ -122,8 +122,8 @@ class BlogScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    blog.title,
+                                                                      Text(
+                                    context.tr(blog.title),
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.w800,
@@ -131,8 +131,8 @@ class BlogScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(
-                                    blog.excerpt,
+                                                                      Text(
+                                    context.tr(blog.excerpt),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

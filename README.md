@@ -6,7 +6,7 @@ Dizayn: qora/qizil, kunduzgi va tungi tema.
 ## Imkoniyatlar
 
 - **Kirish va ro'yxatdan o'tish**: mahalliy hisoblar. Parol murakkabligi: Oson / O'rta / Qiyin.
-- **Admin**: `admin@barbershop.uz` / `admin123`. Admin panelda banner, xizmat va blog ma'lumotlari qo'shiladi, tahrirlanadi va o'chiriladi.
+- **Admin panel**: maxsus admin hisobi orqali kiriladi. Admin panelda banner, xizmat va blog ma'lumotlari qo'shiladi, tahrirlanadi va o'chiriladi.
 - **Tillar**: O'zbekcha, Русский, English (`easy_localization`). Tanlangan til qayta ishga tushganda saqlanadi.
 - **Tema**: tungi (Dark) va kunduzgi (Light) rejim, tanlov saqlanadi.
 - **Intro**: 3 sahifali tanishuv ekrani.
